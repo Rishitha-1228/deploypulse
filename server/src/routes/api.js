@@ -13,7 +13,9 @@ router.get('/dashboard', async (req, res) => {
   const withStats = await Promise.all(services.map(async (s) => {
     const checks = await Check.find({ service: s._id }).sort({ at: -1 }).limit(1440).lean();
     const uptime = checks.length ? (100 * checks.filter((c) => c.ok).length) / checks.length : null;
-    return { ...s, uptime, times: checks.slice(0, 30).reverse().map((c) => c.ms) };
+    const beats = checks.slice(0, 30).reverse().map((c) => ({ ok: c.ok, ms: c.ms, at: c.at }));
+    const deployments = await Deployment.find({ service: s._id }).sort({ at: -1 }).limit(3).lean();
+    return { ...s, uptime, beats, deployments };
   }));
 
   const incidents = await Incident.find().sort({ startedAt: -1 }).limit(10).populate('service', 'name').lean();
