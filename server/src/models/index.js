@@ -28,6 +28,7 @@ export const Incident = model('Incident', new Schema({
   service,
   startedAt: Date,
   resolvedAt: Date,
+  note: { type: String, maxlength: 300 },
 }));
 
 export const Deployment = model('Deployment', new Schema({

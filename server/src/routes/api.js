@@ -50,4 +50,11 @@ router.post('/services/:id/deployments', requireAdmin, async (req, res) => {
   res.status(201).json(deployment);
 });
 
+router.patch('/incidents/:id', requireAdmin, async (req, res) => {
+  const note = String(req.body?.note ?? '').trim();
+  const incident = await Incident.findByIdAndUpdate(req.params.id, { note }, { new: true, runValidators: true });
+  if (!incident) return res.status(404).json({ message: 'Incident not found' });
+  res.json(incident);
+});
+
 export default router;
