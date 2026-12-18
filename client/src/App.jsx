@@ -1,11 +1,23 @@
-import { useState } from 'react';
+import './landing.css';
+import { useEffect, useState } from 'react';
 import { api } from './api.js';
 import Dashboard from './Dashboard.jsx';
+import Status from './Status.jsx';
+import DarkToggle from './DarkToggle.jsx';
+import Landing from './Landing.jsx';
+import DashSkin from './DashSkin.jsx';
 
 export default function App() {
   const [user, setUser] = useState(() => JSON.parse(localStorage.getItem('user') || 'null'));
   const [mode, setMode] = useState('login');
   const [error, setError] = useState('');
+  const [page, setPage] = useState(location.hash);
+
+  useEffect(() => {
+    const onHash = () => setPage(location.hash);
+    addEventListener('hashchange', onHash);
+    return () => removeEventListener('hashchange', onHash);
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
@@ -19,24 +31,20 @@ export default function App() {
   }
 
   function logout() {
-    localStorage.clear();
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
     setUser(null);
   }
 
-  if (user) return <Dashboard user={user} onLogout={logout} />;
+  let content;
+  if (page === '#status') content = <Status />;
+  else if (user) content = <DashSkin><Dashboard user={user} onLogout={logout} /></DashSkin>;
+  else content = <Landing mode={mode} setMode={setMode} error={error} submit={submit} />;
+
   return (
-    <main className="auth">
-      <h1>DeployPulse</h1>
-      <p>Find out when your app breaks, and which deployment to check first.</p>
-      <form onSubmit={submit}>
-        <input name="email" type="email" placeholder="Email" required />
-        <input name="password" type="password" placeholder="Password (8+ characters)" minLength="8" required />
-        <button>{mode === 'login' ? 'Log in' : 'Sign up'}</button>
-      </form>
-      {error && <p className="error">{error}</p>}
-      <button className="link" onClick={() => setMode(mode === 'login' ? 'register' : 'login')}>
-        {mode === 'login' ? 'Create an account' : 'I already have an account'}
-      </button>
-    </main>
+    <>
+      <DarkToggle />
+      {content}
+    </>
   );
 }

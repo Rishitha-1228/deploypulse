@@ -48,3 +48,14 @@ article.live { border-color:var(--down); }
 .auth form { display:flex; flex-direction:column; gap:12px; }
 .auth input { flex:none; }
 .auth .link { background:none; color:var(--brand); margin-top:10px; }
+.story { display:flex; flex-wrap:wrap; gap:12px; list-style:none; padding:0; }
+.story li { --dot:var(--warn); flex:1; min-width:180px; flex-direction:column; justify-content:flex-start; gap:0; border:0; border-top:4px solid var(--dot); padding-top:8px; }
+.story li b { color:var(--dot); }
+.story .deploy { --dot:var(--brand); }
+.story .fail { --dot:var(--down); }
+.story .ok { --dot:var(--up); }
+em { font-style:normal; font-weight:600; }
+em.bad { color:var(--down); }
+em.watch { color:var(--warn); }
+.note { margin:10px 0; }
+.saved { margin:0 0 8px; color:var(--up); }

@@ -1,0 +1,23 @@
+/* Dashboard background: light page with a 3D network of connected dots and pentagon tunnels. */
+.ds {
+  position: relative; min-height: 100vh; overflow-x: hidden;
+  background:
+    radial-gradient(1000px 560px at 12% 8%, rgba(129, 140, 248, 0.20), transparent 60%),
+    radial-gradient(900px 520px at 92% 90%, rgba(34, 211, 238, 0.18), transparent 60%),
+    linear-gradient(180deg, #fbfcff, #e9f0fa);
+}
+:root[data-theme='dark'] .ds {
+  background:
+    radial-gradient(1000px 560px at 12% 8%, rgba(79, 70, 229, 0.25), transparent 60%),
+    radial-gradient(900px 520px at 92% 90%, rgba(8, 145, 178, 0.22), transparent 60%),
+    linear-gradient(180deg, #0e1729, #080f1d);
+}
+.nb { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.nb canvas { display: block; }
+.ds-content { position: relative; z-index: 1; }
+
+/* small touches on your existing buttons, inputs and cards */
+.ds-content button { transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease; }
+.ds-content button:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.ds-content input:focus { outline: none; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.16); }
+.ds-content .ds-hot { box-shadow: 0 16px 34px rgba(30, 40, 110, 0.18); will-change: transform; }
