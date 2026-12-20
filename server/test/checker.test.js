@@ -10,36 +10,38 @@ global.fetch = async () => ({
 });
 
 function makeService(base = {}) {
-  return {
+  const service = {
     _id: 'svc-1',
     name: 'svc-1',
     url: 'http://example.com',
     failCount: base.failCount ?? 0,
     status: base.status ?? 'up',
     firstFailAt: base.firstFailAt ?? undefined,
-    set: () => {},
     save: () => {},
   };
+  // set mutates the service object, exactly as Mongoose would.
+  service.set = (fields) => Object.assign(service, fields);
+  return service;
 }
 
 test('an incident opens after 3 failed checks in a row', async () => {
-  // fetch returns a 500 status: the check fails.
+  // Every check below fails: fetch returns a 500 status.
   global.fetch = async () => ({
     status: 500,
     body: { cancel: () => {} },
   });
 
-  // The service already has 2 failures; this check is the 3rd failure,
-  // which triggers the incident.
   const service = makeService({ failCount: 2 });
   Service.find = test.mock.fn(() => Promise.resolve([service]));
   Check.create = test.mock.fn(() => Promise.resolve({}));
   Incident.exists = test.mock.fn(() => Promise.resolve(false));
   Incident.create = test.mock.fn(() => Promise.resolve(undefined));
 
+  // call checkService once — this is the 3rd consecutive failure,
+  // which triggers the incident.
   await checkService(service);
 
-  // After the 3rd failure the service is marked down with failCount 3.
+  // After three failures the service is marked down with failCount 3.
   assert.strictEqual(service.failCount, 3);
   assert.strictEqual(service.status, 'down');
   assert.ok(service.firstFailAt);
@@ -47,7 +49,7 @@ test('an incident opens after 3 failed checks in a row', async () => {
   // A new incident was created, keyed to this service and starting at the
   // first failure time, and only once.
   assert.strictEqual(Incident.create.mock.callCount(), 1);
-  const [incident] = Incident.create.mock.callArguments();
+  const [incident] = Incident.create.mock.calls[0].arguments;
   assert.strictEqual(incident.service, service._id);
   assert.strictEqual(incident.startedAt.getTime(), service.firstFailAt.getTime());
 });
@@ -96,7 +98,7 @@ test('an incident resolves when the service recovers', async () => {
 
   // Every open incident for this service is resolved.
   assert.strictEqual(Incident.updateMany.mock.callCount(), 1);
-  const [filter, update] = Incident.updateMany.mock.callArguments();
+  const [filter, update] = Incident.updateMany.mock.calls[0].arguments;
   assert.strictEqual(filter.service, service._id);
   assert.strictEqual(filter.resolvedAt, null);
   assert.ok(update.resolvedAt instanceof Date);

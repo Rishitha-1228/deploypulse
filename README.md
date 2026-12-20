@@ -135,6 +135,8 @@ service-booking-platform/
 ## Deployment Links
 
 - **GitHub Repository:** _add link_
+- **Frontend (Vercel):** _add link_
+- **Backend (Render):** _add link_
 
 ## Author
 
