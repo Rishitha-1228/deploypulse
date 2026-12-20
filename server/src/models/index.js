@@ -9,8 +9,8 @@ export const User = model('User', new Schema({
 }));
 
 export const Service = model('Service', new Schema({
-  name: { type: String, required: true, trim: true, maxlength: 60 },
-  url: { type: String, required: true },
+  name: { type: String, required: true, trim: true, maxlength: 60, minlength: 1 },
+  url: { type: String, required: true, match: [/^https?:\/\//i, 'Enter a valid http(s) URL'] },
   status: { type: String, enum: ['unknown', 'up', 'down'], default: 'unknown' },
   failCount: { type: Number, default: 0 },
   firstFailAt: Date,

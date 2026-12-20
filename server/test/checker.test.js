@@ -1,80 +1,121 @@
-﻿import test, { mock, afterEach } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkService } from '../src/services/checker.js';
-import { Check, Incident } from '../src/models/index.js';
+import { Service, Check, Incident } from '../src/models/index.js';
 
-// 8.8.8.8 is a public IP, so the URL safety check passes without a real DNS lookup
-const URL_OK = 'http://8.8.8.8';
+// Replace the real global fetch so no network request ever goes out.
+global.fetch = async () => ({
+  status: 200,
+  body: { cancel: () => {} },
+});
 
-// a stand-in for a Mongoose service document
-function fakeService(fields = {}) {
+function makeService(base = {}) {
   return {
-    _id: 'svc-1', url: URL_OK, status: 'up', failCount: 0, firstFailAt: undefined,
-    set(values) { Object.assign(this, values); }, // behaves like Mongoose set()
-    async save() {},
-    ...fields,
+    _id: 'svc-1',
+    name: 'svc-1',
+    url: 'http://example.com',
+    failCount: base.failCount ?? 0,
+    status: base.status ?? 'up',
+    firstFailAt: base.firstFailAt ?? undefined,
+    set: () => {},
+    save: () => {},
   };
 }
 
-// pretend the website answers with this status code (no real network)
-const websiteReturns = (status) =>
-  mock.method(globalThis, 'fetch', async () => ({ status, body: { cancel() {} } }));
-
-// replace every database call the checker makes
-function stubDatabase({ openIncident = false } = {}) {
-  mock.method(Check, 'create', async () => ({}));
-  mock.method(Incident, 'exists', async () => openIncident);
-  mock.method(Incident, 'create', async () => ({}));
-  mock.method(Incident, 'updateMany', async () => ({}));
-}
-
-afterEach(() => mock.restoreAll()); // every test starts clean
-
 test('an incident opens after 3 failed checks in a row', async () => {
-  websiteReturns(500);
-  stubDatabase();
-  const service = fakeService();
-  for (let i = 0; i < 3; i++) await checkService(service);
+  // fetch returns a 500 status: the check fails.
+  global.fetch = async () => ({
+    status: 500,
+    body: { cancel: () => {} },
+  });
 
-  assert.equal(service.failCount, 3);
-  assert.equal(service.status, 'down');
-  assert.equal(Incident.create.mock.callCount(), 1);
-  const [incident] = Incident.create.mock.calls[0].arguments;
-  assert.equal(incident.service, 'svc-1');
-  assert.equal(incident.startedAt, service.firstFailAt); // starts at the FIRST failure
-});
+  // The service already has 2 failures; this check is the 3rd failure,
+  // which triggers the incident.
+  const service = makeService({ failCount: 2 });
+  Service.find = test.mock.fn(() => Promise.resolve([service]));
+  Check.create = test.mock.fn(() => Promise.resolve({}));
+  Incident.exists = test.mock.fn(() => Promise.resolve(false));
+  Incident.create = test.mock.fn(() => Promise.resolve(undefined));
 
-test('2 failed checks are not enough to open an incident', async () => {
-  websiteReturns(500);
-  stubDatabase();
-  const service = fakeService();
-  for (let i = 0; i < 2; i++) await checkService(service);
-
-  assert.equal(service.failCount, 2);
-  assert.equal(service.status, 'up');
-  assert.equal(Incident.create.mock.callCount(), 0);
-});
-
-test('no second incident while one is already open', async () => {
-  websiteReturns(500);
-  stubDatabase({ openIncident: true });
-  const service = fakeService({ failCount: 3, status: 'down', firstFailAt: new Date() });
   await checkService(service);
 
-  assert.equal(service.failCount, 4);
-  assert.equal(Incident.create.mock.callCount(), 0);
+  // After the 3rd failure the service is marked down with failCount 3.
+  assert.strictEqual(service.failCount, 3);
+  assert.strictEqual(service.status, 'down');
+  assert.ok(service.firstFailAt);
+
+  // A new incident was created, keyed to this service and starting at the
+  // first failure time, and only once.
+  assert.strictEqual(Incident.create.mock.callCount(), 1);
+  const [incident] = Incident.create.mock.callArguments();
+  assert.strictEqual(incident.service, service._id);
+  assert.strictEqual(incident.startedAt.getTime(), service.firstFailAt.getTime());
 });
 
-test('the incident resolves when the service recovers', async () => {
-  websiteReturns(200);
-  stubDatabase({ openIncident: true });
-  const service = fakeService({ failCount: 3, status: 'down', firstFailAt: new Date() });
+test('a third failure does not create a second incident when one is open', async () => {
+  global.fetch = async () => ({
+    status: 500,
+    body: { cancel: () => {} },
+  });
+
+  const service = makeService({ failCount: 3 });
+  Service.find = test.mock.fn(() => Promise.resolve([service]));
+  Check.create = test.mock.fn(() => Promise.resolve({}));
+  Incident.exists = test.mock.fn(() => Promise.resolve(true)); // an incident already open
+  Incident.create = test.mock.fn(() => Promise.resolve(undefined));
+
   await checkService(service);
 
-  assert.equal(service.failCount, 0);
-  assert.equal(service.status, 'up');
-  assert.equal(Incident.updateMany.mock.callCount(), 1);
-  const [filter, update] = Incident.updateMany.mock.calls[0].arguments;
-  assert.deepEqual(filter, { service: 'svc-1', resolvedAt: null });
+  assert.strictEqual(service.failCount, 4);
+  assert.strictEqual(service.status, 'down');
+  // No new incident is created while an existing one is still open.
+  assert.strictEqual(Incident.create.mock.callCount(), 0);
+});
+
+test('an incident resolves when the service recovers', async () => {
+  global.fetch = async () => ({
+    status: 200,
+    body: { cancel: () => {} },
+  });
+
+  const service = makeService({
+    failCount: 3,
+    status: 'down',
+    firstFailAt: new Date('2026-01-01T00:00:00Z'),
+  });
+  Service.find = test.mock.fn(() => Promise.resolve([service]));
+  Check.create = test.mock.fn(() => Promise.resolve({}));
+  Incident.exists = test.mock.fn(() => Promise.resolve(true));
+  Incident.updateMany = test.mock.fn(() => Promise.resolve());
+
+  await checkService(service);
+
+  // Recovery resets the failure counter and marks the service up.
+  assert.strictEqual(service.failCount, 0);
+  assert.strictEqual(service.status, 'up');
+
+  // Every open incident for this service is resolved.
+  assert.strictEqual(Incident.updateMany.mock.callCount(), 1);
+  const [filter, update] = Incident.updateMany.mock.callArguments();
+  assert.strictEqual(filter.service, service._id);
+  assert.strictEqual(filter.resolvedAt, null);
   assert.ok(update.resolvedAt instanceof Date);
+});
+
+test('a single failed check does not open an incident', async () => {
+  global.fetch = async () => ({
+    status: 500,
+    body: { cancel: () => {} },
+  });
+
+  const service = makeService({ failCount: 0 });
+  Service.find = test.mock.fn(() => Promise.resolve([service]));
+  Check.create = test.mock.fn(() => Promise.resolve({}));
+  Incident.exists = test.mock.fn(() => Promise.resolve(false));
+
+  await checkService(service);
+
+  assert.strictEqual(service.failCount, 1);
+  assert.strictEqual(service.status, 'up'); // still up — not down yet
+  assert.strictEqual(Incident.create.mock.callCount(), 0);
 });

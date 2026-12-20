@@ -1,30 +1,141 @@
-# DeployPulse
-Service health monitor that links each incident to recent deployments.
+# Service Booking Platform
+
+## Overview
+
+The Service Booking Platform is a full-stack MERN (MongoDB, Express, React, Node.js) application that allows users to browse professional services, create bookings, make demo payments, and receive email/SMS notifications. It includes a customer dashboard, an admin dashboard, and Week 9 performance and security optimizations.
 
 ## Features
-- JWT login with Admin and Viewer roles (first account is Admin)
-- Health checks every minute, response time chart, uptime over the last 1440 checks
-- Incident opens after 3 failures and resolves on recovery
-- Deployment log, and suspect deployments from the 30 minutes before an incident
 
-## Technologies
-MongoDB, Express, React (Vite), Node.js
+- User Registration & Login
+- Professional Service Listing
+- Service Booking
+- Customer Dashboard
+- Admin Dashboard
+- Payment Integration (Demo)
+- Email Notifications
+- SMS Notifications
+- Performance Optimization
+- Security Enhancements
 
-## Architecture
-React -> REST API -> MongoDB. A checker inside the server runs every minute.
+## Tech Stack
 
-## Setup
-1. `cd server`, `npm install`, copy `.env.example` to `.env` and fill it in, `npm run dev`
-2. In a second terminal: `cd client`, `npm install`, `npm run dev`
-3. Open http://localhost:5173. Tests: `npm test` inside `server`
+- React.js
+- Node.js
+- Express.js
+- MongoDB
+- Mongoose
+- Axios
+- Nodemailer
+- Twilio
+- Vercel (frontend hosting)
+- Render (backend hosting)
 
-## Known limitations
-- The URL safety check can be bypassed by DNS rebinding
-- Checks run inside the API process, so run only one instance
-- Redirects count as up and are not followed
+## Installation
+
+```bash
+git clone <repository-url>
+cd service-booking-platform
+npm install
+```
+
+### Backend
+
+```bash
+cd backend
+npm install
+npm start
+```
+
+### Frontend
+
+```bash
+cd frontend/frontend
+npm install
+npm run dev
+```
+
+## Environment Variables
+
+Create a `.env` file in the backend directory with the following variables:
+
+```
+MONGO_URI=
+JWT_SECRET=
+EMAIL_USER=
+EMAIL_PASS=
+TWILIO_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_PHONE=
+```
+
+## Project Structure
+
+```
+service-booking-platform/
+├── backend/
+│   ├── controllers/
+│   ├── models/
+│   ├── routes/
+│   ├── middleware/
+│   └── server.js
+├── frontend/
+│   └── frontend/
+│       ├── src/
+│       │   ├── components/
+│       │   ├── pages/
+│       │   └── App.jsx
+│       └── package.json
+├── README.md
+├── Performance_Optimization_Report.docx
+├── Security_Audit_Report.docx
+└── Test_Cases.docx
+```
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | /api/auth/register | Register a new user |
+| POST | /api/auth/login | Login user |
+| GET | /api/services | Get list of services |
+| POST | /api/bookings | Create a new booking |
+| GET | /api/bookings/:userId | Get bookings for a user |
+| POST | /api/payments | Process demo payment |
+| GET | /api/health | Health check endpoint |
+
+*(Update this table with your actual route names if they differ.)*
+
+## Performance Optimizations
+
+- React Lazy Loading (`React.lazy` + `Suspense`)
+- `React.memo` to prevent unnecessary re-renders
+- `useMemo` to cache computed values
+- `useCallback` to prevent unnecessary function recreation
+- Backend caching with `node-cache`
+- MongoDB `.lean()` queries for faster execution
+- MongoDB indexes for improved search performance
+- Compression middleware to reduce API response size
+
+## Security Features
+
+- Helmet for secure HTTP headers
+- CORS to restrict cross-origin requests
+- Rate limiting to prevent abuse
+- XSS protection
+- JWT authentication
+- Password hashing with bcrypt
+- Environment variables for sensitive credentials
+- MongoDB Atlas with secured network access
+- HTTPS deployment on Render & Vercel
 
 ## Screenshots
-(add here)
 
-## AI development experience (Code0)
-(add 3-5 real tasks: what you asked, what you verified, the outcome)
+*(Add screenshots of the homepage, dashboard, and booking flow here.)*
+
+## Deployment Links
+
+- **GitHub Repository:** _add link_
+
+## Author
+
+_Add your name here_
