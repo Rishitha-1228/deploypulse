@@ -12,7 +12,7 @@ When a site breaks, teams waste time working out what changed. DeployPulse keeps
 ## Features
 
 - JWT-based register and login; the dashboard needs login
-- Write actions (add or delete a service, log a deployment, save an incident note) are admin-only
+- Role-based access: the first registered user becomes admin; later users are read-only viewers. Write actions (add or delete a service, log a deployment, save an incident note) are admin-only
 - Add a service with a name and URL; delete a service
 - Health checks with uptime % and latest response time, plus a response-time bar chart
 - Filters (All / Up / Down) and search by service name
@@ -73,7 +73,7 @@ Routes are mounted in `app.js`:
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| POST | /api/auth/register | Public | Create an account |
+| POST | /api/auth/register | Public | Create an account (first account becomes admin) |
 | POST | /api/auth/login | Public | Log in and receive a JWT |
 | GET | /api/public/status | Public | Public status data |
 | GET | /api/dashboard | Login | Services, checks, incidents and suspect deployments |
@@ -111,7 +111,7 @@ TELEGRAM_CHAT_ID=
 
 The server will not start if `JWT_SECRET` is missing. If the Telegram variables are not set, alerts are simply turned off and the app runs normally.
 
-Write actions need an admin account. See `server/src/routes/auth.js` for how accounts are created and which role they receive.
+**Admin account:** the first account registered on a fresh database automatically becomes the **admin**, who can add and delete services, log deployments and save incident notes. Every account registered after that is a **viewer** with read-only access. Passwords must be at least 8 characters. To try the app, start the backend and frontend, then register first.
 
 ### Frontend
 
@@ -164,7 +164,7 @@ All 6 automated tests pass:
 - Automated tests cover the API basics and the incident logic; the dashboard UI and the suspect-deployment flow were verified manually.
 - Health checks only test whether a service responds; they do not check page content or multi-step flows.
 - Suspect detection uses a fixed 30-minute window. It shows deployments that are likely related, not proof of cause.
-- Write actions need an admin account, and there is no user-management screen.
+- Only the first registered user becomes admin; there is no screen to promote other users.
 - No pagination; the dashboard loads all services at once.
 - Not load-tested with many services or users.
 
