@@ -1,4 +1,4 @@
-# Service Booking Platform
+﻿# Service Booking Platform
 
 ## Overview
 
@@ -72,23 +72,23 @@ TWILIO_PHONE=
 
 ```
 service-booking-platform/
-├── backend/
-│   ├── controllers/
-│   ├── models/
-│   ├── routes/
-│   ├── middleware/
-│   └── server.js
-├── frontend/
-│   └── frontend/
-│       ├── src/
-│       │   ├── components/
-│       │   ├── pages/
-│       │   └── App.jsx
-│       └── package.json
-├── README.md
-├── Performance_Optimization_Report.docx
-├── Security_Audit_Report.docx
-└── Test_Cases.docx
+â”œâ”€â”€ backend/
+â”‚   â”œâ”€â”€ controllers/
+â”‚   â”œâ”€â”€ models/
+â”‚   â”œâ”€â”€ routes/
+â”‚   â”œâ”€â”€ middleware/
+â”‚   â””â”€â”€ server.js
+â”œâ”€â”€ frontend/
+â”‚   â””â”€â”€ frontend/
+â”‚       â”œâ”€â”€ src/
+â”‚       â”‚   â”œâ”€â”€ components/
+â”‚       â”‚   â”œâ”€â”€ pages/
+â”‚       â”‚   â””â”€â”€ App.jsx
+â”‚       â””â”€â”€ package.json
+â”œâ”€â”€ README.md
+â”œâ”€â”€ Performance_Optimization_Report.docx
+â”œâ”€â”€ Security_Audit_Report.docx
+â””â”€â”€ Test_Cases.docx
 ```
 
 ## API Endpoints
@@ -129,15 +129,37 @@ service-booking-platform/
 - HTTPS deployment on Render & Vercel
 
 ## Screenshots
-
-*(Add screenshots of the homepage, dashboard, and booking flow here.)*
-
+### Services and incidents
+![Services and incidents](screenshots/services.png)
+![Incident suspects](screenshots/incident-suspects.png)
+![Incident suspects](screenshots/incident-suspects.png)
 ## Deployment Links
 
-- **GitHub Repository:** _add link_
-- **Frontend (Vercel):** _add link_
-- **Backend (Render):** _add link_
+- **GitHub Repository:** https://github.com/Rishitha-1228/deploypulse
+## AI development experience (CodeZero)
 
+I used the CodeZero VS Code extension while building DeployPulse. For each task I read what it proposed before approving anything and tested the result myself.
+
+### 1. Validation audit and fixes
+
+- **Asked:** to audit the route and model validation, list what could go wrong, and then apply the fixes.
+- **How it helped:** it found missing checks for empty service names, invalid URLs, duplicate services, bad IDs and database errors. It wrote a plan listing the two files to change (`models/index.js` and `routes/api.js`) before editing anything.
+- **What I verified:** I tested the API myself with PowerShell requests. An empty name, the URL `abc` and `http://localhost:5000` were each rejected with a 400 and a clear message, and adding the same service twice returned a 409. Adding a service and logging a deployment still worked, and saving an incident note still worked in the app. CodeZero also told me it had briefly overwritten `models/index.js` mid-edit and rewrote it, so I checked that the models were intact and that `npm test` still passed.
+- **Outcome:** the validation fixes were applied, all six manual API checks behaved correctly, and all 6 automated tests passed.
+
+### 2. Tests for the incident logic
+
+- **Asked:** to write `node:test` tests for the checker, using mocks and no real network.
+- **How it helped:** it read `checker.js` and the models and gave a first test structure.
+- **What I verified:** its first versions failed, so I debugged them myself. I found that the real database was still being called (the `Check` model was not stubbed), that the fake `set()` did not update the service the way Mongoose does, and that a real DNS lookup could run. I fixed all three, then changed the failure threshold on purpose and confirmed a test failed.
+- **Outcome:** 4 passing tests for the incident logic, and 6 passing tests in total.
+
+### 3. Understanding the suspect deployment logic
+
+- **Asked:** to explain step by step how the 30-minute suspect deployment feature works, without changing any code.
+- **How it helped:** it explained that the `/dashboard` route in `api.js` finds deployments made in the 30 minutes before an incident starts, and that `Dashboard.jsx` shows them as "Suspect" tags with a suspicion level that depends on how many minutes before the failure each deployment went out.
+- **What I verified:** I compared its explanation with the code in `api.js` and `Dashboard.jsx` and with a real incident on my dashboard, where a deployment made a few minutes before a failure was shown as a high-suspicion suspect.
+- **Outcome:** I can explain the full flow from the incident start time to what the dashboard shows.
 ## Author
 
-_Add your name here_
+rishitha.kaluvala
